@@ -3,9 +3,56 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 # Create your models here.
 
+class DottifyUser(models.Model):
+    """
+    DottifyUser has the following ORM characteristics:
+    - A user, provided by Django, where we import the auth User model
+        - The import is this from documentation: 'from django.contrib.auth.models import User'
+    - We can then extend that user model for our custom user model
+    - A required profile name, denoted as the variable 'display_name'
+    - We don't need to hassle with other permissions right now as Nick will add them later.
+    - Disclaimer: NO REGISTRATION PAGE is required, Django admin panel will automatically handle that for us
+        - We will need to specify the admin url in the urlpatterns arr in urls.py later.
+    """
+    pass
+
+class Song(models.Model):
+    """
+    Song has the following ORM characteristics:
+    - A title (required), which MUST BE UNIQUE in an album (CharField)
+    - Running time, denoted as the variable 'length', which is in number of seconds. (IntegerField)
+        - Constraint: length >= 10
+    - More to add soon!!
+    """
+    pass
+
+"""
+For the classes 'Playlist' and 'Song', they are under a Many (Optional) to Many (Optional) relationship
+We need to translate that into a 1:M:N:1 relation with a bridge entity as PlaylistSong
+This bridge entity would have two foreign keys for Playlist and Song.
+In the future, Data Wizard would then be able to 'see' the PlaylistSong relation as a Python class and provide us with a serialiser for allowing imports.
+We would then use an importable CSV file with two columns, playlist_id and song_id.
+In the new relationship:
+- Playlist - PlaylistSong would be 1 (optional):M (optional)
+- PlaylistSong - Song would be N (optional) to 1 (optional)
+"""
+
+class PlaylistSong(models.Model):
+    """
+    PlaylistSong has the following ORM characteristics:
+    - A playlist, which is required
+    - A song, which is also required
+    
+    As mentioned in the comments earlier, this model class would be the bridge entity for Playlist and Song models
+
+    This model allows a single playlist to contain many songs,
+    and a single song to appear in many playlists, with a separate join table.
+    """
+    pass
+
 class Rating(models.Model):
     """
-    Rating's have the following ORM characteristics:
+    Rating has the following ORM characteristics:
     - A single numeric value representing the rating (0 to 5)
     - Rating values can only increase in increments of 0.5
     - Ratings can be expressed with one digit and one decimal place (e.g. 4.5, 3.0, 2.5)
@@ -29,7 +76,7 @@ class Rating(models.Model):
 
 class Comment(models.Model):
     """
-    Comment's have the following ORM characteristics:
+    Comment has the following ORM characteristics:
     - a variable-length text field representing the comment body description. Max 800 characters for CharFields
     - Comment class has no relationships to other entities
     """
