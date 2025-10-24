@@ -3,8 +3,7 @@ from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.template.defaultfilters import slugify
 from django.core.exceptions import ValidationError
-from datetime import date, timedelta
-from .models import DottifyUser
+from datetime import date, timedelta, datetime
 
 # Create your models here.
 
@@ -69,8 +68,12 @@ class Album(models.Model):
     slug = models.SlugField(null=True, blank=True)
 
     def clean(self):
-        if self.release_date and self.release_date > date.today() + timedelta(days=180):
-            raise ValidationError("Release date cannot be more than 6 months in the future.")
+        if self.release_date:
+            if isinstance(self.release_date, str):
+                self.release_date = datetime.strptime(self.release_date, '%Y-%m-%d').date()
+
+            if self.release_date > date.today() + timedelta(days=180):
+                raise ValidationError("Release date cannot be more than 6 months in the future.")
 
     def save(self, *args, **kwargs):
         self.slug = slugify(self.title)
@@ -98,7 +101,32 @@ class Song(models.Model):
         - Position may be blank/null but MUST BE SET when object is saved. (Essentially position cannot be null??)
     - An album field, for their parent album.
     """
-    pass
+    title = models.CharField(max_length=800)
+    length = models.PositiveIntegerField()
+    position = models.PositiveIntegerField(null=True, blank=True)
+    album = models.ForeignKey('Album', on_delete=models.CASCADE, related_name='songs')
+
+    def clean(self):
+        if self.length < 10:
+            raise ValidationError("Song length must be at least 10 seconds.")
+
+    def save(self, *args, **kwargs):
+        if not self.position:
+            last_song = Song.objects.filter(album=self.album).order_by('-position').first()
+            self.position = 1 if not last_song else last_song.position + 1
+        else:
+            if self.pk:
+                old_position = Song.objects.get(pk=self.pk).position
+                if self.position != old_position:
+                    raise ValidationError("Position cannot be changed once set.")
+        self.clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['title', 'album'], name='unique_song_per_album')
+        ]
+        ordering = ['position']
 
 """
 For the classes 'Playlist' and 'Song', they are under a Many (Optional) to Many (Optional) relationship
@@ -122,7 +150,37 @@ class PlaylistSong(models.Model):
     This model allows a single playlist to contain many songs,
     and a single song to appear in many playlists, with a separate join table.
     """
-    pass
+    playlist = models.ForeignKey('Playlist', on_delete=models.CASCADE)
+    song = models.ForeignKey('Song', on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['playlist', 'song'], name='unique_song_in_playlist')
+        ]
+
+class Playlist(models.Model):
+    """
+    Playlist has the following ORM characteristics:
+    - A name (required), with no other constraints
+    - A creation date/time, denoted by created_at, which is set automatically
+    - One or many songs, via the 'songs' field, which is the ManyToMany Field but we will translate that above with PlaylistSong
+    - A visibility level (required), denoted as var visibility, which is the following levels:
+        - 0 ('Hidden'), which is default
+        - 1 ('Unlisted')
+        - 2 ('Public')
+    - An owner, of type DottifyUser which is the model we need to call
+    """
+    class Visibility(models.IntegerChoices):
+        HIDDEN = 0, 'Hidden'
+        UNLISTED = 1, 'Unlisted'
+        PUBLIC = 2, 'Public'
+
+    name = models.CharField(max_length=800)
+    created_at = models.DateTimeField(auto_now_add=True)
+    visibility = models.IntegerField(choices=Visibility.choices, default=Visibility.HIDDEN)
+    owner = models.ForeignKey('DottifyUser', on_delete=models.CASCADE)
+    songs = models.ManyToManyField('Song', through='PlaylistSong', related_name='playlists')
+
 
 class Rating(models.Model):
     """
