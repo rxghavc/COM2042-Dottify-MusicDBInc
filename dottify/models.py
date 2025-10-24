@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 # Create your models here.
@@ -14,6 +15,29 @@ class DottifyUser(models.Model):
     - Disclaimer: NO REGISTRATION PAGE is required, Django admin panel will automatically handle that for us
         - We will need to specify the admin url in the urlpatterns arr in urls.py later.
     """
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='dottify_userprofile')
+    display_name = models.CharField(max_length=150)
+
+class Album(models.Model):
+    """
+    Album has the following ORM characteristics:
+    - A title (required), which MUST BE UNIQUE to the artist_name variable and the album format.
+    - An artist name, denoted by var artist_name, which is a STRING and REQUIRED
+    - An artist account, denoted by var artist_account, which is a DotiffyUser
+    - A retail price, denoted by var retail_price, which is REQUIRED
+        - Constraint: retail_price >= 0 && retail_price <= 999.99
+    - A format (optional), which can be one of the following:
+        - SNGL, Single
+        - RMST, Remaster
+        - DLUX, Deluxe Edition
+        - COMP, Compilation
+        - LIVE, Live Recording
+    - A release date, denoted by release_date, for the album
+        - Constraints: release_date <= 180 where 180 is 6 months (averaged 30 days)
+    - A slug, NOT PROVIDED BY THE USER, which is updated and computed automatically using the album's title
+        - Album slugs don't have to be unique
+        - Slug field can be null/blank on instantiation but must be set when user saves the object.
+    """
     pass
 
 class Song(models.Model):
@@ -22,7 +46,12 @@ class Song(models.Model):
     - A title (required), which MUST BE UNIQUE in an album (CharField)
     - Running time, denoted as the variable 'length', which is in number of seconds. (IntegerField)
         - Constraint: length >= 10
-    - More to add soon!!
+    - A position, in their album, which indicates the position in the tracklist for a given album
+        - ORDER_BY position
+        - The position_id is assigned automatically and CANNOT be changed.
+        - We assume songs cannot be removed from albums once added.
+        - Position may be blank/null but MUST BE SET when object is saved. (Essentially position cannot be null??)
+    - An album field, for their parent album.
     """
     pass
 
