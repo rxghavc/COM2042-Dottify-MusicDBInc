@@ -1,6 +1,10 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.template.defaultfilters import slugify
+from django.core.exceptions import ValidationError
+from datetime import date, timedelta
+from .models import DottifyUser
 
 # Create your models here.
 
@@ -38,7 +42,48 @@ class Album(models.Model):
         - Album slugs don't have to be unique
         - Slug field can be null/blank on instantiation but must be set when user saves the object.
     """
-    pass
+    cover_image = models.ImageField(default='no_cover.jpg', blank=True, null=True)
+    title = models.CharField(max_length=800)
+    artist_name = models.CharField(max_length=800)
+    artist_account = models.ForeignKey('DottifyUser', on_delete=models.SET_NULL, null=True, blank=True)
+    retail_price = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(999.99)]
+    )
+
+    class AlbumFormat(models.TextChoices):
+        SINGLE = 'SNGL', 'Single'
+        REMASTER = 'RMST', 'Remaster'
+        DELUXE = 'DLUX', 'Deluxe Edition'
+        COMPILATION = 'COMP', 'Compilation'
+        LIVE = 'LIVE', 'Live Recording'
+
+    format = models.CharField(
+        max_length=5,
+        choices=AlbumFormat.choices,
+        blank=True,
+        null=True
+    )
+    release_date = models.DateField()
+    slug = models.SlugField(null=True, blank=True)
+
+    def clean(self):
+        if self.release_date and self.release_date > date.today() + timedelta(days=180):
+            raise ValidationError("Release date cannot be more than 6 months in the future.")
+
+    def save(self, *args, **kwargs):
+        self.slug = slugify(self.title)
+        self.clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['title', 'artist_name', 'format'],
+                name='unique_album_per_artist_and_format'
+            )
+        ]
 
 class Song(models.Model):
     """
