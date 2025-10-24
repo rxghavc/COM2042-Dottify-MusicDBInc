@@ -190,12 +190,13 @@ class Rating(models.Model):
     - Ratings can be expressed with one digit and one decimal place (e.g. 4.5, 3.0, 2.5)
     - Invalid ratings have to raise a ValidationError when we validate the model in test case
     """
+
     def validate_stars(value):
         if value < 0 or value > 5:
-            raise ValidationError(_('%(value)s is out of range (must be between 0 and 5).'),params={'value': value})
+            raise ValidationError(f"{value} is out of range (must be between 0 and 5).")
         if (value * 10) % 5 != 0:
-            raise ValidationError(_('%(value)s is not a valid increment (must be in 0.5 steps).'),params={'value': value})
-    
+            raise ValidationError(f"{value} is not a valid increment (must be in 0.5 steps).")
+
     stars = models.DecimalField(
         max_digits=2,
         decimal_places=1,
@@ -205,6 +206,7 @@ class Rating(models.Model):
             validate_stars
         ]
     )
+
 
 class Comment(models.Model):
     """
