@@ -18,8 +18,8 @@ class DottifyUser(models.Model):
     - Disclaimer: NO REGISTRATION PAGE is required, Django admin panel will automatically handle that for us
         - We will need to specify the admin url in the urlpatterns arr in urls.py later.
     """
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='dottify_userprofile')
-    display_name = models.CharField(max_length=150)
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    display_name = models.CharField(max_length=800)
 
 class Album(models.Model):
     """
@@ -65,7 +65,7 @@ class Album(models.Model):
         null=True
     )
     release_date = models.DateField()
-    slug = models.SlugField(null=True, blank=True)
+    slug = models.SlugField(null=True, blank=True, editable=False)
 
     def clean(self):
         if self.release_date:
