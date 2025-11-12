@@ -26,6 +26,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('datawizard/', include('data_wizard.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
-    path('', include('dottify.urls')),
+    path('api/', include('dottify.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
