@@ -7,12 +7,17 @@ class SongTitleSerializer(serializers.ModelSerializer):
         model = Song
         fields = ['title']
 
+class SongSerializer(serializers.ModelSerializer):
+    album = serializers.PrimaryKeyRelatedField(queryset=Album.objects.all())
+    class Meta:
+        model = Song
+        fields = ['id', 'title', 'length', 'album']
+
 class AlbumSerializer(serializers.ModelSerializer):
     song_set = serializers.SerializerMethodField()
 
     class Meta:
         model = Album
-        # We exclude artist_account from both read/write operations
         exclude = ['artist_account']
 
     def get_song_set(self, obj):
