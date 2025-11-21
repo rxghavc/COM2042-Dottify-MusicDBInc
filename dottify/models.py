@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.template.defaultfilters import slugify
 from django.core.exceptions import ValidationError
 from datetime import date, timedelta, datetime
+from decimal import Decimal
 
 # Create your models here.
 
@@ -48,7 +49,7 @@ class Album(models.Model):
     retail_price = models.DecimalField(
         max_digits=5,
         decimal_places=2,
-        validators=[MinValueValidator(0), MaxValueValidator(999.99)]
+        validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('999.99'))]
     )
 
     class AlbumFormat(models.TextChoices):
