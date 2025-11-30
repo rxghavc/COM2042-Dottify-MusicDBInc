@@ -1,3 +1,81 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404, redirect
 
 # Create your views here.
+from django.views.generic import TemplateView, ListView, DetailView, CreateView, UpdateView, DeleteView
+from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse_lazy
+from .models import Album, Song, Playlist, DottifyUser
+from .forms import AlbumForm
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+
+
+class HomeView(TemplateView):
+    template_name = "dottify/home.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        albums = Album.objects.all()
+        playlists = Playlist.objects.filter(visibility=2)
+        songs = Song.objects.none()
+
+        if user.is_authenticated:
+            is_artist = user.groups.filter(name="Artist").exists()
+            is_admin = user.groups.filter(name="DottifyAdmin").exists()
+
+            if is_admin:
+                albums = Album.objects.all()
+                playlists = Playlist.objects.all()
+                songs = Song.objects.all()
+            elif is_artist:
+                try:
+                    artist_account = DottifyUser.objects.get(user=user)
+                    albums = Album.objects.filter(artist_account=artist_account)
+                    playlists = Playlist.objects.none()
+                except DottifyUser.DoesNotExist:
+                    albums = Album.objects.none()
+            else:
+                try:
+                    dottify_user = DottifyUser.objects.get(user=user)
+                    playlists = Playlist.objects.filter(owner=dottify_user)
+                    albums = Album.objects.none()
+                except DottifyUser.DoesNotExist:
+                    playlists = Playlist.objects.none()
+
+            context["is_artist"] = is_artist
+            context["is_admin"] = is_admin
+
+        context["albums"] = albums
+        context["playlists"] = playlists
+        context["songs"] = songs
+        return context
+
+class AlbumSearchView(LoginRequiredMixin, ListView):
+    model = Album
+    template_name = "dottify/album_list.html"
+    context_object_name = "albums"
+    login_url = '/accounts/login/'
+    redirect_field_name = 'next'
+
+    def get_queryset(self):
+        query = self.request.GET.get("q", "")
+        return Album.objects.filter(title__icontains=query) if query else Album.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["query"] = self.request.GET.get("q", "")
+        return context
+
+class AlbumCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = Album
+    form_class = AlbumForm
+    template_name = "dottify/album_form.html"
+    success_url = reverse_lazy("home")
+
+    def test_func(self):
+        return self.request.user.groups.filter(name__in=["Artist", "DottifyAdmin"]).exists()
+
+    def form_valid(self, form):
+        form.instance.artist_account = self.request.user.dottifyuser
+        return super().form_valid(form)
