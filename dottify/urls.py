@@ -3,6 +3,9 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_nested.routers import NestedSimpleRouter
 from .api_views import AlbumViewSet, SongViewSet, PlaylistViewSet, NestedSongViewSet, StatisticsAPIView
+from . import views
+from .views import HomeView
+
 
 router = DefaultRouter()
 router.register(r'albums', AlbumViewSet)
@@ -13,6 +16,9 @@ nested_router = NestedSimpleRouter(router, r'albums', lookup='album')
 nested_router.register(r'songs', NestedSongViewSet, basename='album-songs')
 
 urlpatterns = [
+    path('', views.HomeView.as_view(), name='home'),
+    path('albums/search/', views.AlbumSearchView.as_view(), name='album-search'),
+    path('albums/new/', views.AlbumCreateView.as_view(), name='album-create'),
     path('', include(router.urls)),
     path('', include(nested_router.urls)),
     path('statistics/', StatisticsAPIView.as_view(), name='statistics'),
