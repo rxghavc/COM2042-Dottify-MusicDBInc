@@ -79,3 +79,13 @@ class AlbumCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     def form_valid(self, form):
         form.instance.artist_account = self.request.user.dottifyuser
         return super().form_valid(form)
+
+class AlbumDetailView(DetailView):
+    model = Album
+    template_name = "dottify/album_detail.html"
+    context_object_name = "album"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["songs"] = self.object.songs.all()
+        return context
