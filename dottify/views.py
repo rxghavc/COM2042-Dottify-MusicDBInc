@@ -95,6 +95,7 @@ class AlbumDetailView(DetailView):
 
         context["can_edit"] = False
         context["can_delete"] = False
+        context["can_edit_songs"] = False   # NEW
 
         if user.is_authenticated:
             is_admin = user.groups.filter(name="DottifyAdmin").exists()
@@ -103,15 +104,19 @@ class AlbumDetailView(DetailView):
             if is_admin:
                 context["can_edit"] = True
                 context["can_delete"] = True
+                context["can_edit_songs"] = True
+
             elif is_artist:
                 try:
                     if album.artist_account == user.dottifyuser:
                         context["can_edit"] = True
                         context["can_delete"] = True
+                        context["can_edit_songs"] = True
                 except:
                     pass
 
         return context
+
 
 
 class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -198,3 +203,65 @@ class SongDetailView(DetailView):
     model = Song
     template_name = "dottify/song_detail.html"
     context_object_name = "song"
+
+class SongUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Song
+    form_class = SongForm
+    template_name = "dottify/song_form.html"
+    success_url = reverse_lazy("home")
+
+    def test_func(self):
+        user = self.request.user
+        song = self.get_object()
+        album = song.album
+
+        is_admin = user.groups.filter(name="DottifyAdmin").exists()
+        is_artist = user.groups.filter(name="Artist").exists()
+
+        if is_admin:
+            return True
+
+        if is_artist:
+            try:
+                # artist can edit only if album belongs to them
+                return album.artist_account == user.dottifyuser
+            except DottifyUser.DoesNotExist:
+                return False
+
+        return False
+
+    def handle_no_permission(self):
+        return HttpResponseForbidden("403 Forbidden: You cannot edit this song.")
+
+class SongDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Song
+    template_name = "dottify/song_confirm_delete.html"
+
+    def get_success_url(self):
+        # Redirect back to the album page the song belonged to
+        album = self.get_object().album
+        return reverse_lazy("album-detail-slug", kwargs={
+            "pk": album.id,
+            "slug": album.title.replace(" ", "-").lower()
+        })
+
+    def test_func(self):
+        user = self.request.user
+        song = self.get_object()
+
+        is_admin = user.groups.filter(name="DottifyAdmin").exists()
+        is_artist = user.groups.filter(name="Artist").exists()
+
+        if is_admin:
+            return True
+
+        if is_artist:
+            try:
+                return song.album.artist_account == user.dottifyuser
+            except DottifyUser.DoesNotExist:
+                return False
+
+        return False
+
+    def handle_no_permission(self):
+        return HttpResponseForbidden("403 Forbidden: You cannot delete this song.")

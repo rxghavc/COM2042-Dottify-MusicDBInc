@@ -24,6 +24,8 @@ urlpatterns = [
     path('albums/<int:pk>/<slug:slug>/', views.AlbumDetailView.as_view(), name='album-detail-slug'),
     path('songs/new/', views.SongCreateView.as_view(), name='song-create'),
     path('songs/<int:pk>/', views.SongDetailView.as_view(), name='song-detail'),
+    path('songs/<int:pk>/edit/', views.SongUpdateView.as_view(), name='song-edit'),
+    path('songs/<int:pk>/delete/', views.SongDeleteView.as_view(), name='song-delete'),
     path('api/', include(router.urls)),
     path('api/', include(nested_router.urls)),
     path('statistics/', StatisticsAPIView.as_view(), name='statistics'),
