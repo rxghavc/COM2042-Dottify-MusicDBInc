@@ -30,9 +30,6 @@ class NestedSongViewSet(viewsets.ReadOnlyModelViewSet):
         album_id = self.kwargs['album_pk']
         return Song.objects.filter(album_id=album_id)
 
-
-# ---- Statistics API ----
-
 class StatisticsAPIView(APIView):
     def get(self, request):
         data = {

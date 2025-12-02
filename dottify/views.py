@@ -7,7 +7,9 @@ from django.urls import reverse_lazy
 from .models import Album, Song, Playlist, DottifyUser
 from .forms import AlbumForm, SongForm
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, HttpResponseRedirect, HttpResponse
+from django.template.defaultfilters import slugify
+
 
 
 class HomeView(TemplateView):
@@ -59,6 +61,11 @@ class AlbumSearchView(LoginRequiredMixin, ListView):
     login_url = '/accounts/login/'
     redirect_field_name = 'next'
 
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return HttpResponse("Unauthorized", status=401)
+        return super().dispatch(request, *args, **kwargs)
+
     def get_queryset(self):
         query = self.request.GET.get("q", "")
         return Album.objects.filter(title__icontains=query) if query else Album.objects.none()
@@ -95,7 +102,7 @@ class AlbumDetailView(DetailView):
 
         context["can_edit"] = False
         context["can_delete"] = False
-        context["can_edit_songs"] = False   # NEW
+        context["can_edit_songs"] = False
 
         if user.is_authenticated:
             is_admin = user.groups.filter(name="DottifyAdmin").exists()
@@ -265,3 +272,34 @@ class SongDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def handle_no_permission(self):
         return HttpResponseForbidden("403 Forbidden: You cannot delete this song.")
+
+class UserDetailView(DetailView):
+    model = DottifyUser
+    template_name = "dottify/user_detail.html"
+    context_object_name = "duser"
+
+    def get(self, request, *args, **kwargs):
+        user = self.get_object()
+        correct_slug = slugify(user.display_name)
+
+        if self.kwargs.get('slug') != correct_slug:
+            return redirect('user-detail', pk=user.id, slug=correct_slug)
+
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        duser = self.object
+
+        context['playlists'] = Playlist.objects.filter(owner=duser)
+
+        return context
+
+
+class UserDetailRedirectView(DetailView):
+    model = DottifyUser
+
+    def get(self, request, *args, **kwargs):
+        user = self.get_object()
+        correct_slug = slugify(user.display_name)
+        return redirect('user-detail', pk=user.id, slug=correct_slug)
