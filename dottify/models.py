@@ -81,6 +81,9 @@ class Album(models.Model):
         self.clean()
         return super().save(*args, **kwargs)
 
+    def __str__(self):
+        return f"{self.title}"
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -122,6 +125,9 @@ class Song(models.Model):
                     raise ValidationError("Position cannot be changed once set.")
         self.clean()
         return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.title} ({self.length}s)"
 
     class Meta:
         constraints = [

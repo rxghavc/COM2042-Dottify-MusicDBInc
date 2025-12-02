@@ -5,7 +5,7 @@ from django.views.generic import TemplateView, ListView, DetailView, CreateView,
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse_lazy
 from .models import Album, Song, Playlist, DottifyUser
-from .forms import AlbumForm
+from .forms import AlbumForm, SongForm
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponseForbidden
 
@@ -165,3 +165,36 @@ class AlbumDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def handle_no_permission(self):
         return HttpResponseForbidden("403 Forbidden: You cannot delete this album.")
+
+class SongCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = Song
+    form_class = SongForm
+    template_name = "dottify/song_form.html"
+    success_url = reverse_lazy("home")
+
+    def test_func(self):
+        return self.request.user.groups.filter(
+            name__in=["Artist", "DottifyAdmin"]
+        ).exists()
+
+    def form_valid(self, form):
+        user = self.request.user
+
+        if user.groups.filter(name="DottifyAdmin").exists():
+            return super().form_valid(form)
+
+        try:
+            dottify_user = user.dottifyuser
+        except DottifyUser.DoesNotExist:
+            return HttpResponseForbidden("403 Forbidden: No artist account found.")
+
+        album = form.cleaned_data['album']
+        if album.artist_account != dottify_user:
+            return HttpResponseForbidden("403 Forbidden: You do not own this album.")
+
+        return super().form_valid(form)
+
+class SongDetailView(DetailView):
+    model = Song
+    template_name = "dottify/song_detail.html"
+    context_object_name = "song"
