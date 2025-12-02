@@ -4,9 +4,8 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_nested.routers import NestedSimpleRouter
 from .api_views import AlbumViewSet, SongViewSet, PlaylistViewSet, NestedSongViewSet, StatisticsAPIView
 from . import views
-from .views import HomeView
 
-
+# API routers
 router = DefaultRouter()
 router.register(r'albums', AlbumViewSet)
 router.register(r'songs', SongViewSet)
@@ -19,9 +18,11 @@ urlpatterns = [
     path('', views.HomeView.as_view(), name='home'),
     path('albums/search/', views.AlbumSearchView.as_view(), name='album-search'),
     path('albums/new/', views.AlbumCreateView.as_view(), name='album-create'),
+    path('albums/<int:pk>/edit/', views.AlbumUpdateView.as_view(), name='album-edit'),
+    # path('albums/<int:pk>/delete/', views.AlbumDeleteView.as_view(), name='album-delete'),
     path('albums/<int:pk>/', views.AlbumDetailView.as_view(), name='album-detail'),
     path('albums/<int:pk>/<slug:slug>/', views.AlbumDetailView.as_view(), name='album-detail-slug'),
-    path('', include(router.urls)),
-    path('', include(nested_router.urls)),
+    path('api/', include(router.urls)),
+    path('api/', include(nested_router.urls)),
     path('statistics/', StatisticsAPIView.as_view(), name='statistics'),
 ]

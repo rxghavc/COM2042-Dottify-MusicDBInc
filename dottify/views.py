@@ -7,6 +7,7 @@ from django.urls import reverse_lazy
 from .models import Album, Song, Playlist, DottifyUser
 from .forms import AlbumForm
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.http import HttpResponseForbidden
 
 
 class HomeView(TemplateView):
@@ -89,3 +90,31 @@ class AlbumDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context["songs"] = self.object.songs.all()
         return context
+
+class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Album
+    form_class = AlbumForm
+    template_name = "dottify/album_form.html"
+    success_url = reverse_lazy("home")
+
+    def test_func(self):
+        user = self.request.user
+        is_admin = user.groups.filter(name="DottifyAdmin").exists()
+        is_artist = user.groups.filter(name="Artist").exists()
+
+        album = self.get_object()
+
+        if is_admin:
+            return True
+
+        if is_artist:
+            try:
+                return album.artist_account == user.dottifyuser
+            except DottifyUser.DoesNotExist:
+                return False
+
+        return False
+
+    def handle_no_permission(self):
+        return HttpResponseForbidden("403 Forbidden: You cannot edit this album.")
+
