@@ -88,8 +88,31 @@ class AlbumDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["songs"] = self.object.songs.all()
+        album = self.object
+        user = self.request.user
+
+        context["songs"] = album.songs.all()
+
+        context["can_edit"] = False
+        context["can_delete"] = False
+
+        if user.is_authenticated:
+            is_admin = user.groups.filter(name="DottifyAdmin").exists()
+            is_artist = user.groups.filter(name="Artist").exists()
+
+            if is_admin:
+                context["can_edit"] = True
+                context["can_delete"] = True
+            elif is_artist:
+                try:
+                    if album.artist_account == user.dottifyuser:
+                        context["can_edit"] = True
+                        context["can_delete"] = True
+                except:
+                    pass
+
         return context
+
 
 class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Album
@@ -118,3 +141,27 @@ class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def handle_no_permission(self):
         return HttpResponseForbidden("403 Forbidden: You cannot edit this album.")
 
+class AlbumDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Album
+    template_name = "dottify/album_confirm_delete.html"
+    success_url = reverse_lazy("home")
+
+    def test_func(self):
+        user = self.request.user
+        album = self.get_object()
+
+        is_admin = user.groups.filter(name="DottifyAdmin").exists()
+        is_artist = user.groups.filter(name="Artist").exists()
+
+        if is_admin:
+            return True
+        if is_artist:
+            try:
+                return album.artist_account == user.dottifyuser
+            except DottifyUser.DoesNotExist:
+                return False
+
+        return False
+
+    def handle_no_permission(self):
+        return HttpResponseForbidden("403 Forbidden: You cannot delete this album.")

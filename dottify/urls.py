@@ -19,7 +19,7 @@ urlpatterns = [
     path('albums/search/', views.AlbumSearchView.as_view(), name='album-search'),
     path('albums/new/', views.AlbumCreateView.as_view(), name='album-create'),
     path('albums/<int:pk>/edit/', views.AlbumUpdateView.as_view(), name='album-edit'),
-    # path('albums/<int:pk>/delete/', views.AlbumDeleteView.as_view(), name='album-delete'),
+    path('albums/<int:pk>/delete/', views.AlbumDeleteView.as_view(), name='album-delete'),
     path('albums/<int:pk>/', views.AlbumDetailView.as_view(), name='album-detail'),
     path('albums/<int:pk>/<slug:slug>/', views.AlbumDetailView.as_view(), name='album-detail-slug'),
     path('api/', include(router.urls)),
