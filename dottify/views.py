@@ -4,13 +4,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import TemplateView, ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse_lazy
-from .models import Album, Song, Playlist, DottifyUser
+from .models import Album, Song, Playlist, DottifyUser, Rating, Comment
 from .forms import AlbumForm, SongForm
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponseForbidden, HttpResponseRedirect, HttpResponse
 from django.template.defaultfilters import slugify
-
-
 
 class HomeView(TemplateView):
     template_name = "dottify/home.html"
@@ -52,6 +50,7 @@ class HomeView(TemplateView):
         context["albums"] = albums
         context["playlists"] = playlists
         context["songs"] = songs
+        context["total_results"] = albums.count()
         return context
 
 class AlbumSearchView(LoginRequiredMixin, ListView):
@@ -99,7 +98,18 @@ class AlbumDetailView(DetailView):
         user = self.request.user
 
         context["songs"] = album.songs.all()
+        context["comments"] = album.comments.all()
+        song_ratings = []
+        for song in album.songs.all():
+            all_time_avg = Rating.get_average_rating_all_time(song)
+            recent_avg = Rating.get_average_rating_last_7_days(song)
+            song_ratings.append({
+                'song': song,
+                'all_time': f"{all_time_avg:.1f}",
+                'recent': f"{recent_avg:.1f}"
+            })
 
+        context["song_ratings"] = song_ratings
         context["can_edit"] = False
         context["can_delete"] = False
         context["can_edit_songs"] = False
@@ -112,7 +122,6 @@ class AlbumDetailView(DetailView):
                 context["can_edit"] = True
                 context["can_delete"] = True
                 context["can_edit_songs"] = True
-
             elif is_artist:
                 try:
                     if album.artist_account == user.dottifyuser:
@@ -123,8 +132,6 @@ class AlbumDetailView(DetailView):
                     pass
 
         return context
-
-
 
 class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Album
