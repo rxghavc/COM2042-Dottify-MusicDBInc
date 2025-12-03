@@ -5,6 +5,8 @@ from django.template.defaultfilters import slugify
 from django.core.exceptions import ValidationError
 from datetime import date, timedelta, datetime
 from decimal import Decimal
+from django.utils import timezone
+from django.db.models import Avg
 
 # Create your models here.
 
@@ -204,6 +206,7 @@ class Rating(models.Model):
         if (value * 10) % 5 != 0:
             raise ValidationError(f"{value} is not a valid increment (must be in 0.5 steps).")
 
+    song = models.ForeignKey('Song', related_name='ratings', on_delete=models.CASCADE)
     stars = models.DecimalField(
         max_digits=2,
         decimal_places=1,
@@ -213,7 +216,26 @@ class Rating(models.Model):
             validate_stars
         ]
     )
+    created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return f"Rating {self.stars} for {self.song.title}"
+
+    @staticmethod
+    def get_average_rating_all_time(song):
+        """
+        Returns the average rating of all ratings for this song.
+        """
+        return song.ratings.aggregate(Avg('stars'))['stars__avg'] or 0
+
+    @staticmethod
+    def get_average_rating_last_7_days(song):
+        """
+        Returns the average rating of this song's ratings in the last 7 days.
+        """
+        one_week_ago = timezone.now() - timedelta(days=7)
+        recent_ratings = song.ratings.filter(created_at__gte=one_week_ago)
+        return recent_ratings.aggregate(Avg('stars'))['stars__avg'] or 0
 
 class Comment(models.Model):
     """
@@ -222,3 +244,8 @@ class Comment(models.Model):
     - Comment class has no relationships to other entities
     """
     comment_text = models.CharField(max_length=800)
+    album = models.ForeignKey('Album', related_name='comments', on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"Comment by {self.user.username} on {self.album.title}"
