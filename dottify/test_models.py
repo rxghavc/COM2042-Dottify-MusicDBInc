@@ -254,12 +254,24 @@ class RatingModelTests(TestCase):
     These confirm that ratings are correctly validated between 0.0 and 5.0,
     only allow 0.5 step increments, and raise validation errors otherwise.
     """
+    def setUp(self):
+        self.album = Album.objects.create(
+            title='Rated Album',
+            artist_name='Tester',
+            release_date=date.today(),
+            retail_price=9.99
+        )
+        self.song = Song.objects.create(
+            title='Rated Song',
+            length=120,
+            album=self.album
+        )
 
     def test_create_valid_rating_values(self):
         """Ratings should save correctly for valid values in 0.5 steps."""
         valid_values = [0.0, 1.0, 2.5, 3.5, 4.0, 5.0]
         for value in valid_values:
-            rating = Rating(stars=value)
+            rating = Rating(stars=value, song=self.song)
             try:
                 rating.full_clean()
             except ValidationError:
@@ -284,28 +296,36 @@ class RatingModelTests(TestCase):
             rating.full_clean()
 
     def test_rating_decimal_precision(self):
-        """Ratings should store only one decimal place."""
-        rating = Rating(stars=4.5)
+        rating = Rating(stars=4.5, song=self.song)
         rating.full_clean()
         rating.save()
         self.assertEqual(float(rating.stars), 4.5)
-
 
 class CommentModelTests(TestCase):
     """
     Tests for the Comment model.
     These confirm that comments can be created normally and respect the 800-character limit.
     """
+    def setUp(self):
+        self.user = User.objects.create_user(username="tester", password="pw")
+        self.album = Album.objects.create(
+            title="Album X",
+            artist_name="Tester",
+            release_date=date.today(),
+            retail_price=9.99
+        )
 
     def test_create_simple_comment(self):
         """Creating a normal short comment should work fine."""
-        comment = Comment.objects.create(comment_text="This album is amazing!")
+        comment = Comment.objects.create(comment_text="This album is amazing!", album=self.album, user=self.user)
         self.assertEqual(comment.comment_text, "This album is amazing!")
+        self.assertEqual(comment.album, self.album)
+        self.assertEqual(comment.user, self.user)
 
     def test_create_comment_exactly_800_characters(self):
         """Comments exactly 800 characters long should still be valid."""
         text = "x" * 800
-        comment = Comment(comment_text=text)
+        comment = Comment(comment_text=text, album=self.album, user=self.user)
         try:
             comment.full_clean()
         except ValidationError:
@@ -314,12 +334,12 @@ class CommentModelTests(TestCase):
     def test_comment_too_long_fails(self):
         """Comments longer than 800 characters should raise a validation error."""
         text = "x" * 801
-        comment = Comment(comment_text=text)
+        comment = Comment(comment_text=text, album=self.album, user=self.user)
         with self.assertRaises(ValidationError):
             comment.full_clean()
 
     def test_comment_field_is_required(self):
         """Comment text cannot be empty."""
-        comment = Comment(comment_text="")
+        comment = Comment(comment_text="", album=self.album, user=self.user)
         with self.assertRaises(ValidationError):
             comment.full_clean()
