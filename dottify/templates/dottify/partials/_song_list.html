@@ -1,0 +1,15 @@
+{% if songs %}
+<ul class="list-group">
+  {% for song in songs %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        <strong>{{ song.title }}</strong>
+        <span class="text-muted">({{ song.album.title }})</span>
+      </div>
+      <span class="badge bg-secondary">{{ song.length }}s</span>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No songs found.</p>
+{% endif %}

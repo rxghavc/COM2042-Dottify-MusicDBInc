@@ -1,0 +1,18 @@
+{% if albums %}
+<div class="row">
+  {% for album in albums %}
+    <div class="col-md-4 mb-3">
+      <div class="card h-100">
+        <img src="{{ album.cover_image.url }}" class="card-img-top" alt="{{ album.title }}">
+        <div class="card-body">
+          <h5 class="card-title">{{ album.title }}</h5>
+          <p class="card-text text-muted">{{ album.artist_name }}</p>
+          <a href="{% url 'album-detail-slug' album.id album.title|slugify %}" class="btn btn-sm btn-outline-primary">View</a>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<p>No albums available.</p>
+{% endif %}

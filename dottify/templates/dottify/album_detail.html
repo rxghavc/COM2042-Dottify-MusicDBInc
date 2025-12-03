@@ -1,0 +1,102 @@
+{% extends "dottify/base.html" %}
+
+{% block title %}{{ album.title }} | Dottify{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h1>{{ album.title }}</h1>
+  <p class="text-muted">by {{ album.artist_name }}</p>
+
+  <div class="row mt-3">
+    <div class="col-md-4">
+      {% if album.cover_image %}
+        <img src="{{ album.cover_image.url }}" alt="{{ album.title }}" class="img-fluid rounded">
+      {% else %}
+        <div class="border p-5 text-center text-muted">
+          No cover image available
+        </div>
+      {% endif %}
+
+      <p class="mt-3 mb-0"><strong>Release date:</strong> {{ album.release_date }}</p>
+      <p><strong>Price:</strong> £{{ album.retail_price }}</p>
+
+      {% if can_edit or can_delete %}
+        <div class="mt-3 d-flex">
+          {% if can_edit %}
+            <a href="{% url 'album-edit' album.id %}"
+               class="btn btn-outline-warning btn-sm me-2">
+              Edit
+            </a>
+          {% endif %}
+          {% if can_delete %}
+            <a href="{% url 'album-delete' album.id %}"
+               class="btn btn-outline-danger btn-sm me-2">
+              Delete
+            </a>
+          {% endif %}
+          {% if can_edit_songs %}
+            <a href="{% url 'song-create' %}?album={{ album.id }}"
+               class="btn btn-outline-primary btn-sm">
+              Add Song
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="col-md-8">
+      <h4>Tracklist</h4>
+
+      {% if songs %}
+      <div class="list-group">
+        {% for rating in song_ratings %}
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+              {{ forloop.counter }}.<span class="me-1">{{ rating.song.title }}</span>
+              <span class="badge bg-secondary rounded-pill me-3">
+                {{ rating.song.length }}s
+              </span>
+              <div class="ratings">
+                <small>
+                  <strong>Avg rating:</strong> {{ rating.all_time }} (all time)<br>
+                  <strong>Last 7 days:</strong> {{ rating.recent }} 
+                </small>
+              </div>
+            </div>
+
+            {% if can_edit_songs %}
+              <div>
+                <a href="{% url 'song-edit' rating.song.id %}" class="btn btn-outline-warning btn-sm me-2">
+                  Edit
+                </a>
+                <a href="{% url 'song-delete' rating.song.id %}" class="btn btn-outline-danger btn-sm">
+                  Delete
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="mt-2">This album does not have any songs yet.</p>
+      {% endif %}
+
+      <!-- Comments Section -->
+      <div class="mt-4">
+        <h5>Comments</h5>
+        {% if album.comments.all %}
+          <ul class="list-group">
+            {% for comment in album.comments.all %}
+              <li class="list-group-item">
+                <strong>{{ comment.user.dottifyuser.display_name }}</strong>: {{ comment.comment_text }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No comments available for this album.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

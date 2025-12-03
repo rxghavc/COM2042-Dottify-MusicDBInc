@@ -1,0 +1,22 @@
+{% extends "dottify/base.html" %}
+
+{% block title %}{{ song.title }} | Song Detail{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <h1>{{ song.title }}</h1>
+
+  <p><strong>Length:</strong> {{ song.length }} seconds</p>
+
+  <p>
+    <strong>Album:</strong>
+    <a href="{% url 'album-detail-slug' song.album.id song.album.title|slugify %}">
+      {{ song.album.title }}
+    </a>
+  </p>
+
+  <a href="{% url 'home' %}" class="btn btn-secondary mt-3">Back</a>
+
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "dottify/base.html" %}
+{% load static %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="mb-4">Welcome to MusicDBInc</h1>
+
+  {% if user.is_authenticated %}
+    <p class="lead">Hi, {{ user.username }}!</p>
+
+    <div class="mt-4">
+      <p>Total results found: {{ total_results }}</p>
+    </div>
+    {% if is_artist %}
+      <h3>Your Albums</h3>
+      {% include "dottify/partials/_album_list.html" with albums=albums %}
+    {% elif is_admin %}
+      <h3>All Albums</h3>
+      {% include "dottify/partials/_album_list.html" with albums=albums %}
+      <hr>
+      <h3>All Songs</h3>
+      {% include "dottify/partials/_song_list.html" with songs=songs %}
+      <hr>
+      <h3>All Playlists</h3>
+      {% include "dottify/partials/_playlist_list.html" with playlists=playlists %}
+    {% else %}
+      <h3>Your Playlists</h3>
+      {% include "dottify/partials/_playlist_list.html" with playlists=playlists %}
+    {% endif %}
+
+  {% else %}
+    <h3>Featured Albums</h3>
+    {% include "dottify/partials/_album_list.html" with albums=albums %}
+    <hr>
+    <h3>Public Playlists</h3>
+    {% include "dottify/partials/_playlist_list.html" with playlists=playlists %}
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "dottify/base.html" %}
+
+{% block title %}Album Search{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>Search Albums</h2>
+
+  <form method="get" action="{% url 'album-search' %}" class="mb-3">
+    <input type="text" name="q" class="form-control" placeholder="Search for albums..." value="{{ query }}">
+    <button type="submit" class="btn btn-primary mt-2">Search</button>
+  </form>
+
+  {% if albums %}
+    <h4>Results for "{{ query }}"</h4>
+    <p>Total results found: {{ albums|length }}</p>
+
+    <div class="row mt-2">
+      {% for album in albums %}
+        <div class="col-md-4 mb-3">
+          <div class="card">
+            <img src="{{ album.cover_image.url }}" class="card-img-top" alt="{{ album.title }}">
+            <div class="card-body">
+              <h5 class="card-title">{{ album.title }}</h5>
+              <p class="text-muted">{{ album.artist_name }}</p>
+              <a href="{% url 'album-detail-slug' album.id album.title|slugify %}" class="btn btn-sm btn-outline-primary">View</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% if query %}
+      <p>No albums found matching "{{ query }}".</p>
+    {% else %}
+      <p>Enter a search term.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

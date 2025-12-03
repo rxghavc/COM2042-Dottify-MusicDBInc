@@ -1,0 +1,39 @@
+{% extends "dottify/base.html" %}
+
+{% block title %}{{ duser.display_name }} | Dottify{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <h1>{{ duser.display_name }}</h1>
+
+  <h4 class="mt-4">Playlists</h4>
+
+  {% if playlists %}
+    <div class="row mt-3">
+      {% for playlist in playlists %}
+        <div class="col-md-4 mb-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <h5 class="card-title">{{ playlist.name }}</h5>
+
+              {% if playlist.songs.all %}
+                <ul class="small mt-2">
+                  {% for song in playlist.songs.all %}
+                    <li>{{ song.title }} ({{ song.album.title }})</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="text-muted small">No songs in this playlist.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>No playlists found for this user.</p>
+  {% endif %}
+
+</div>
+{% endblock %}
