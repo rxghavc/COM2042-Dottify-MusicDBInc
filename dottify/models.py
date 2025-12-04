@@ -109,7 +109,7 @@ class Song(models.Model):
     """
     title = models.CharField(max_length=800)
     length = models.PositiveIntegerField()
-    position = models.PositiveIntegerField(null=True, blank=True)
+    position = models.PositiveIntegerField(null=True, blank=True, editable=False)
     album = models.ForeignKey('Album', on_delete=models.CASCADE, related_name='songs')
 
     def clean(self):
@@ -166,6 +166,9 @@ class PlaylistSong(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['playlist', 'song'], name='unique_song_in_playlist')
         ]
+    
+    def __str__(self):
+        return f"Mapped {self.song.title} → {self.playlist.name}"
 
 class Playlist(models.Model):
     """
@@ -189,6 +192,9 @@ class Playlist(models.Model):
     visibility = models.IntegerField(choices=Visibility.choices, default=Visibility.HIDDEN)
     owner = models.ForeignKey('DottifyUser', on_delete=models.CASCADE)
     songs = models.ManyToManyField('Song', through='PlaylistSong', related_name='playlists')
+
+    def __str__(self):
+        return f"{self.name}"
 
 
 class Rating(models.Model):
