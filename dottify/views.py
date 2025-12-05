@@ -251,6 +251,17 @@ class SongDetailView(DetailView):
     template_name = "dottify/song_detail.html"
     context_object_name = "song"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        song = self.object
+
+        all_time = Rating.get_average_rating_all_time(song)
+        recent = Rating.get_average_rating_last_7_days(song)
+
+        context["rating_all_time"] = f"{all_time:.1f}"
+        context["rating_recent"] = f"{recent:.1f}"
+
+        return context
 
 class SongUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Song

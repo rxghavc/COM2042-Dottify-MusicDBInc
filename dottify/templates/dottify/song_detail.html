@@ -11,10 +11,13 @@
 
   <p>
     <strong>Album:</strong>
-    <a href="{% url 'album-detail-slug' song.album.id song.album.title|slugify %}">
+    <a href="{% url 'album-detail-slug' song.album.id song.album.slug %}">
       {{ song.album.title }}
     </a>
   </p>
+
+  <p><strong>Average rating of all time:</strong> {{ rating_all_time }}</p>
+  <p><strong>Recent rating average (last 7 days):</strong> {{ rating_recent }}</p>
 
   <a href="{% url 'home' %}" class="btn btn-secondary mt-3">Back</a>
 
