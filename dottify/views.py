@@ -1,14 +1,34 @@
 from django.shortcuts import render, get_object_or_404, redirect
-
-# Create your views here.
-from django.views.generic import TemplateView, ListView, DetailView, CreateView, UpdateView, DeleteView
-from django.shortcuts import render, get_object_or_404, redirect
+from django.views.generic import (
+    TemplateView,
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+    DeleteView
+)
 from django.urls import reverse_lazy
-from .models import Album, Song, Playlist, DottifyUser, Rating, Comment
-from .forms import AlbumForm, SongForm
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.http import HttpResponseForbidden, HttpResponseRedirect, HttpResponse
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    UserPassesTestMixin
+)
+from django.http import (
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+    HttpResponse
+)
 from django.template.defaultfilters import slugify
+
+from .models import (
+    Album,
+    Song,
+    Playlist,
+    DottifyUser,
+    Rating,
+    Comment
+)
+from .forms import AlbumForm, SongForm
+
 
 class HomeView(TemplateView):
     template_name = "dottify/home.html"
@@ -53,6 +73,7 @@ class HomeView(TemplateView):
         context["total_results"] = albums.count()
         return context
 
+
 class AlbumSearchView(LoginRequiredMixin, ListView):
     model = Album
     template_name = "dottify/album_list.html"
@@ -74,6 +95,7 @@ class AlbumSearchView(LoginRequiredMixin, ListView):
         context["query"] = self.request.GET.get("q", "")
         return context
 
+
 class AlbumCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = Album
     form_class = AlbumForm
@@ -81,11 +103,14 @@ class AlbumCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     success_url = reverse_lazy("home")
 
     def test_func(self):
-        return self.request.user.groups.filter(name__in=["Artist", "DottifyAdmin"]).exists()
+        return self.request.user.groups.filter(
+            name__in=["Artist", "DottifyAdmin"]
+        ).exists()
 
     def form_valid(self, form):
         form.instance.artist_account = self.request.user.dottifyuser
         return super().form_valid(form)
+
 
 class AlbumDetailView(DetailView):
     model = Album
@@ -94,15 +119,18 @@ class AlbumDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+
         album = self.object
         user = self.request.user
 
         context["songs"] = album.songs.all()
         context["comments"] = album.comments.all()
+
         song_ratings = []
         for song in album.songs.all():
             all_time_avg = Rating.get_average_rating_all_time(song)
             recent_avg = Rating.get_average_rating_last_7_days(song)
+
             song_ratings.append({
                 'song': song,
                 'all_time': f"{all_time_avg:.1f}",
@@ -110,28 +138,28 @@ class AlbumDetailView(DetailView):
             })
 
         context["song_ratings"] = song_ratings
+
         context["can_edit"] = False
         context["can_delete"] = False
         context["can_edit_songs"] = False
 
         if user.is_authenticated:
-            is_admin = user.groups.filter(name="DottifyAdmin").exists()
-            is_artist = user.groups.filter(name="Artist").exists()
-
-            if is_admin:
+            if user.groups.filter(name="DottifyAdmin").exists():
                 context["can_edit"] = True
                 context["can_delete"] = True
                 context["can_edit_songs"] = True
-            elif is_artist:
+
+            elif user.groups.filter(name="Artist").exists():
                 try:
                     if album.artist_account == user.dottifyuser:
                         context["can_edit"] = True
                         context["can_delete"] = True
                         context["can_edit_songs"] = True
-                except:
+                except Exception:
                     pass
 
         return context
+
 
 class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Album
@@ -141,15 +169,12 @@ class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def test_func(self):
         user = self.request.user
-        is_admin = user.groups.filter(name="DottifyAdmin").exists()
-        is_artist = user.groups.filter(name="Artist").exists()
-
         album = self.get_object()
 
-        if is_admin:
+        if user.groups.filter(name="DottifyAdmin").exists():
             return True
 
-        if is_artist:
+        if user.groups.filter(name="Artist").exists():
             try:
                 return album.artist_account == user.dottifyuser
             except DottifyUser.DoesNotExist:
@@ -158,7 +183,10 @@ class AlbumUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return False
 
     def handle_no_permission(self):
-        return HttpResponseForbidden("403 Forbidden: You cannot edit this album.")
+        return HttpResponseForbidden(
+            "403 Forbidden: You cannot edit this album."
+        )
+
 
 class AlbumDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Album
@@ -169,12 +197,10 @@ class AlbumDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         user = self.request.user
         album = self.get_object()
 
-        is_admin = user.groups.filter(name="DottifyAdmin").exists()
-        is_artist = user.groups.filter(name="Artist").exists()
-
-        if is_admin:
+        if user.groups.filter(name="DottifyAdmin").exists():
             return True
-        if is_artist:
+
+        if user.groups.filter(name="Artist").exists():
             try:
                 return album.artist_account == user.dottifyuser
             except DottifyUser.DoesNotExist:
@@ -183,7 +209,9 @@ class AlbumDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return False
 
     def handle_no_permission(self):
-        return HttpResponseForbidden("403 Forbidden: You cannot delete this album.")
+        return HttpResponseForbidden(
+            "403 Forbidden: You cannot delete this album."
+        )
 
 class SongCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = Song
@@ -205,18 +233,24 @@ class SongCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         try:
             dottify_user = user.dottifyuser
         except DottifyUser.DoesNotExist:
-            return HttpResponseForbidden("403 Forbidden: No artist account found.")
+            return HttpResponseForbidden(
+                "403 Forbidden: No artist account found."
+            )
 
         album = form.cleaned_data['album']
         if album.artist_account != dottify_user:
-            return HttpResponseForbidden("403 Forbidden: You do not own this album.")
+            return HttpResponseForbidden(
+                "403 Forbidden: You do not own this album."
+            )
 
         return super().form_valid(form)
+
 
 class SongDetailView(DetailView):
     model = Song
     template_name = "dottify/song_detail.html"
     context_object_name = "song"
+
 
 class SongUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Song
@@ -229,15 +263,11 @@ class SongUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         song = self.get_object()
         album = song.album
 
-        is_admin = user.groups.filter(name="DottifyAdmin").exists()
-        is_artist = user.groups.filter(name="Artist").exists()
-
-        if is_admin:
+        if user.groups.filter(name="DottifyAdmin").exists():
             return True
 
-        if is_artist:
+        if user.groups.filter(name="Artist").exists():
             try:
-                # artist can edit only if album belongs to them
                 return album.artist_account == user.dottifyuser
             except DottifyUser.DoesNotExist:
                 return False
@@ -245,31 +275,33 @@ class SongUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return False
 
     def handle_no_permission(self):
-        return HttpResponseForbidden("403 Forbidden: You cannot edit this song.")
+        return HttpResponseForbidden(
+            "403 Forbidden: You cannot edit this song."
+        )
+
 
 class SongDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Song
     template_name = "dottify/song_confirm_delete.html"
 
     def get_success_url(self):
-        # Redirect back to the album page the song belonged to
         album = self.get_object().album
-        return reverse_lazy("album-detail-slug", kwargs={
-            "pk": album.id,
-            "slug": album.title.replace(" ", "-").lower()
-        })
+        return reverse_lazy(
+            "album-detail-slug",
+            kwargs={
+                "pk": album.id,
+                "slug": slugify(album.title)
+            }
+        )
 
     def test_func(self):
         user = self.request.user
         song = self.get_object()
 
-        is_admin = user.groups.filter(name="DottifyAdmin").exists()
-        is_artist = user.groups.filter(name="Artist").exists()
-
-        if is_admin:
+        if user.groups.filter(name="DottifyAdmin").exists():
             return True
 
-        if is_artist:
+        if user.groups.filter(name="Artist").exists():
             try:
                 return song.album.artist_account == user.dottifyuser
             except DottifyUser.DoesNotExist:
@@ -278,7 +310,10 @@ class SongDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return False
 
     def handle_no_permission(self):
-        return HttpResponseForbidden("403 Forbidden: You cannot delete this song.")
+        return HttpResponseForbidden(
+            "403 Forbidden: You cannot delete this song."
+        )
+
 
 class UserDetailView(DetailView):
     model = DottifyUser
@@ -297,9 +332,7 @@ class UserDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         duser = self.object
-
         context['playlists'] = Playlist.objects.filter(owner=duser)
-
         return context
 
 

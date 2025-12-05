@@ -1,16 +1,18 @@
-# Write your API serialisers here.
 from rest_framework import serializers
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from .models import Album, Song, Playlist
 
 class SongTitleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Song
-        fields = ['title']
+        fields = ["title"]
 
 
 class SongSerializer(serializers.ModelSerializer):
-    album = serializers.PrimaryKeyRelatedField(queryset=Album.objects.all())
+    album = serializers.PrimaryKeyRelatedField(
+        queryset=Album.objects.all()
+    )
 
     class Meta:
         model = Song
@@ -47,7 +49,10 @@ class AlbumSerializer(serializers.ModelSerializer):
 
 
 class PlaylistSerializer(serializers.ModelSerializer):
-    owner = serializers.CharField(source='owner.display_name', read_only=True)
+    owner = serializers.CharField(
+        source="owner.display_name",
+        read_only=True
+    )
     songs = serializers.HyperlinkedRelatedField(
         many=True,
         read_only=True,

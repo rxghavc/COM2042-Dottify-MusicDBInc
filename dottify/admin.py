@@ -1,7 +1,14 @@
 from django.contrib import admin
 
-# Register your models here.
-from .models import Album, Song, Playlist, DottifyUser, Rating, Comment, PlaylistSong
+from .models import (
+    Album,
+    Comment,
+    DottifyUser,
+    Playlist,
+    PlaylistSong,
+    Rating,
+    Song,
+)
 
 admin.site.register(Album)
 admin.site.register(Song)
